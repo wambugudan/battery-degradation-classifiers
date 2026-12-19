@@ -20,7 +20,18 @@ set BATTERY_MAT=C:\path\to\Oxford_Battery_Degradation_Dataset_1.mat      (Window
 export BATTERY_MAT=/path/to/Oxford_Battery_Degradation_Dataset_1.mat     (Linux/macOS)
 ```
 
-## Run
+## Run (notebook, best for presenting)
+`battery_degradation_pipeline.ipynb` holds the whole analysis in one place: load the data, build the features, split by cell,
+tune and test the four classifiers, leave-one-cell-out, ablation, error analysis and the figures, with explanations between the cells.
+```
+pip install -r requirements.txt notebook ipykernel
+jupyter notebook battery_degradation_pipeline.ipynb      # then Kernel > Restart & Run All
+```
+It takes about 12 minutes; nearly all of it is the nested leave-one-cell-out in section 7. For a quicker live demo set
+`RUN_NESTED_LOCO = False` in the first code cell (about 1 minute; it loads the saved leave-one-cell-out results).
+Everything the notebook writes goes to `notebook_outputs/`, so it never overwrites the paper's `results/`.
+
+## Run (scripts)
 ```
 cd src
 python run_all.py          # ~15 min; runs the five steps below in order
@@ -41,8 +52,8 @@ python run_all.py          # ~15 min; runs the five steps below in order
 * `results/run_log.txt` is the console output of the run that produced the reported numbers.
 
 ## Files
-* `src/common.py` constants (window, class thresholds, seed) | `src/models.py` the eight classifiers and tuning grids
-* Classifiers: k-NN, logistic regression, decision tree, SVM-RBF (taught in class - edit `models.py` if your course differs);
-  random forest, XGBoost, Gaussian-process classifier, Frank-Hall ordinal logistic (from the literature).
-
-Before printing, put your names in `AUTHORS` at the top of `src/build_poster.py` and in the title block of `src/build_paper.py`, then rerun those two scripts.
+* `src/common.py` constants (window, class thresholds, seed, `GROUP_SIZE = 2`) | `src/models.py` the classifiers and tuning grids
+* The brief asks for 2 x group size classifiers, half from class and half from the literature. Group of two -> four:
+  logistic regression and decision tree (taught in class - edit `models.py` if your course differs);
+  random forest and Gaussian-process classifier (from the literature).
+  `ALL_MODELS` also holds k-NN, SVM, XGBoost and a Frank-Hall ordinal model, which are not run; change `KEEP` (and `GROUP_SIZE`) for a larger group.

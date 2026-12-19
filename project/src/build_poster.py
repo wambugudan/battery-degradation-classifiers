@@ -81,7 +81,7 @@ col3 = [M + i * (CW3 + G) for i in range(3)]; col2 = [M, M + CW2 + G]
 fig.patches.append(FancyBboxPatch((0, Y(4.7)), 1, 4.7 / H, boxstyle="square,pad=0", transform=fig.transFigure, fc=HEAD, ec="none", zorder=-6))
 fig.text(X(M), Y(0.6), "Can eight minutes of discharge tell a worn", size=64, weight="bold", color="white", va="top")
 fig.text(X(M), Y(1.65), "battery from a healthy one?", size=64, weight="bold", color="white", va="top")
-fig.text(X(M), Y(2.85), "Eight classifiers tested on unseen cells of the Oxford Battery Degradation Dataset 1", size=30, color="#cfd8df", va="top")
+fig.text(X(M), Y(2.85), "Four classifiers tested on unseen cells of the Oxford Battery Degradation Dataset 1", size=30, color="#cfd8df", va="top")
 fig.text(X(M), Y(3.75), AUTHORS, size=28, color="white", va="top", weight="bold")
 fig.text(X(W - M), Y(3.75), COURSE, size=24, color="#cfd8df", va="top", ha="right")
 
@@ -136,9 +136,9 @@ for c in range(1, 9):
     fig.text(X(cx + .425), Y(y + .425), str(c), size=26, weight="bold", ha="center", va="center", color="white" if test else INK)
 fig.text(X(x0 + 8 * 1.05 + .2), Y(y + .425), "white = train,  dark = test", size=SMALL, va="center", color=MUTED)
 y += 1.35
-rows = [("From class", None), ("k-NN, logistic regression, decision tree, SVM (RBF)", ""),
-        ("From the literature", None), ("Random forest [2]", "robust to correlated voltage samples"), ("XGBoost [3]", "strong on small tabular data"),
-        ("Gaussian-process classifier [4]", "smooth fade, few samples"), ("Frank–Hall ordinal [5]", "classes are ordered")]
+rows = [("From class", None), ("Logistic regression", "linear baseline"), ("Decision tree", "non-linear thresholds"),
+        ("From the literature", None), ("Random forest [2]", "many trees vs. one; correlated inputs"),
+        ("Gaussian-process classifier [3,4]", "smooth fade, few samples")]
 for name, why in rows:
     if why is None:
         fig.text(X(x0), Y(y), name, size=BODY, weight="bold", color=INK, va="top"); y += .46
@@ -162,9 +162,9 @@ short = {"k-NN": "k-NN", "Logistic regression": "Logistic", "Decision tree": "Tr
          "XGBoost": "XGBoost", "Gaussian process": "Gaussian\nprocess", "Ordinal (Frank-Hall)": "Ordinal"}
 ax.set_xticks(xs); ax.set_xticklabels([short[m] for m in mods], size=SMALL - 2); ax.set_ylim(0, 1.02)
 ax.set_ylabel("Macro-F1", size=SMALL); ax.tick_params(axis="y", labelsize=SMALL - 2); ax.set_facecolor("none")
-ax.text(1.5, -.2, "from class", ha="center", size=SMALL - 2, color=MUTED, transform=ax.get_xaxis_transform())
-ax.text(5.5, -.2, "from the literature", ha="center", size=SMALL - 2, color=MUTED, transform=ax.get_xaxis_transform())
-ax.axvline(3.5, color=MUTED, lw=1, ls="-", alpha=.4)
+ax.text(.5, -.2, "from class", ha="center", size=SMALL - 2, color=MUTED, transform=ax.get_xaxis_transform())
+ax.text(2.5, -.2, "from the literature", ha="center", size=SMALL - 2, color=MUTED, transform=ax.get_xaxis_transform())
+ax.axvline(1.5, color=MUTED, lw=1, ls="-", alpha=.4)
 ax.legend(handles=[plt.Rectangle((0, 0), 1, 1, color=LIT, alpha=.55), plt.Rectangle((0, 0), 1, 1, color=LIT)],
           labels=["3 unseen test cells", "Leave-one-cell-out, 8 cells"], fontsize=SMALL - 2, frameon=False, loc="upper center", ncol=2, bbox_to_anchor=(.5, 1.13))
 y = r2 + h2 - 1.3
@@ -208,11 +208,11 @@ y = panel(col3[2], r3, CW3, h3, 8, "Recommendation") + .2
 x0 = col3[2] + .45
 fig.text(X(x0), Y(y), R, size=40, weight="bold", color=INK, va="top"); y += .95
 stats = [(f"{lo.loc[R,'pooled_macro_f1']:.2f}", "macro-F1, leave-one-cell-out"), (f"{main.loc[R,'macro_f1']:.2f}", "macro-F1 on 3 unseen test cells"),
-         (f"{lo.loc[R,'min_cell_acc']:.2f}", "worst single-cell accuracy: the best of all 8 models")]
+         (f"{lo.loc[R,'min_cell_acc']:.2f}", "worst single-cell accuracy: the best of the 4 models")]
 for v, l in stats:
     fig.text(X(x0), Y(y), v, size=54, weight="bold", color=CLS[0], va="top")
     para(x0 + 2.45, y + .12, CW3 - .9 - 2.45, l, size=SMALL + 1, gap=0); y += 1.08
-y = para(x0, y + .1, CW3 - .9, "Chosen for stability across cells; XGBoost scored the same. Use it to flag cells for a full capacity test, not to retire them.", size=SMALL + 1)
+y = para(x0, y + .1, CW3 - .9, "Chosen for stability across cells; the Gaussian process was a close second. Use it to flag cells for a full capacity test, not to retire them.", size=SMALL + 1)
 check(y, r3 + h3, "panel 8")
 
 # ------------------------------------------------------------------ footer
@@ -220,7 +220,7 @@ r4 = r3 + h3 + G
 fig.text(X(M), Y(r4), "Limitations", size=28, weight="bold", color=INK, va="top")
 yl = para(M, r4 + .55, CW2, "One cell type, one temperature, one drive cycle, and discharges that start from full charge in a lab. Eight cells limit how finely models can be ranked. The model was chosen after the leave-one-cell-out run, so the test score is the cleaner estimate.", size=SMALL)
 refs = ("[1] C. R. Birkl, Oxford Battery Degradation Dataset 1, Univ. of Oxford, 2017.  [2] L. Breiman, Machine Learning 45, 2001.  "
-        "[3] T. Chen, C. Guestrin, Proc. KDD, 2016.  [4] R. R. Richardson et al., J. Power Sources 357, 2017.  [5] E. Frank, M. Hall, ECML, 2001.")
+        "[3] C. E. Rasmussen, C. K. I. Williams, Gaussian Processes for Machine Learning, MIT Press, 2006.  [4] R. R. Richardson et al., J. Power Sources 357, 2017.")
 fx = M + CW2 + G
 fig.text(X(fx), Y(r4), "References and code", size=28, weight="bold", color=INK, va="top")
 yr = para(fx, r4 + .55, W - M - fx, refs + "  Code, data split and seed: see README in the submitted code folder.", size=SMALL - 3, color=MUTED, lh=1.25)

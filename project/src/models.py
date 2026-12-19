@@ -11,7 +11,7 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.gaussian_process import GaussianProcessClassifier
 from sklearn.gaussian_process.kernels import RBF, Matern, ConstantKernel as CK
 from xgboost import XGBClassifier
-from common import SEED
+from common import SEED, GROUP_SIZE
 
 
 class FrankHallOrdinal(BaseEstimator, ClassifierMixin):
@@ -45,7 +45,7 @@ def sc(est):
     return Pipeline([("scale", StandardScaler()), ("clf", est)])
 
 # name -> (estimator, param grid, group)
-MODELS = {
+ALL_MODELS = {
     # ---- taught in class (assumption: edit if your course covered a different set) ----
     "k-NN": (sc(KNeighborsClassifier()), {"clf__n_neighbors": [3, 5, 9, 15], "clf__weights": ["uniform", "distance"]}, "class"),
     "Logistic regression": (sc(LogisticRegression(max_iter=5000, random_state=SEED)), {"clf__C": [0.01, 0.1, 1, 10, 100]}, "class"),
@@ -59,3 +59,10 @@ MODELS = {
                          {"clf__kernel": [CK(1.0) * RBF(3.0), CK(1.0) * Matern(3.0, nu=1.5)]}, "lit"),
     "Ordinal (Frank-Hall)": (sc(FrankHallOrdinal()), {"clf__C": [0.01, 0.1, 1, 10, 100]}, "lit"),
 }
+
+
+# The brief asks for 2 x GROUP_SIZE classifiers, half from class and half from the literature.
+# Group of two -> 4 models. The other four above are kept only so a larger group can switch them on.
+KEEP = ["Logistic regression", "Decision tree", "Random forest", "Gaussian process"]
+assert len(KEEP) == 2 * GROUP_SIZE and sum(ALL_MODELS[k][2] == "class" for k in KEEP) == GROUP_SIZE
+MODELS = {k: ALL_MODELS[k] for k in KEEP}

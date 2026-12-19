@@ -1,0 +1,15 @@
+feature_set,model,macro_f1,accuracy
+All features,Logistic regression,0.9002773670022112,0.9113680154142582
+All features,Random forest,0.9151324017111527,0.9229287090558767
+Voltage curve only,Logistic regression,0.8915801950322799,0.905587668593449
+Voltage curve only,Random forest,0.9105711126396994,0.9190751445086706
+Voltage + shape (no T),Logistic regression,0.8932529725651772,0.9075144508670521
+Voltage + shape (no T),Random forest,0.9135363977314839,0.9229287090558767
+"Shape only (dV, slope)",Logistic regression,0.8777315693661594,0.8863198458574181
+"Shape only (dV, slope)",Random forest,0.848050010082678,0.8651252408477842
+Drop voltage curve (shape+T),Logistic regression,0.8565611287795947,0.8670520231213873
+Drop voltage curve (shape+T),Random forest,0.8472599550417469,0.8651252408477842
+Temperature only,Logistic regression,0.43901802618808966,0.5992292870905588
+Temperature only,Random forest,0.5327587848857717,0.5568400770712909
+Cycle number only (reference),Logistic regression,0.825495068818698,0.8400770712909441
+Cycle number only (reference),Random forest,0.8236791443850268,0.838150289017341

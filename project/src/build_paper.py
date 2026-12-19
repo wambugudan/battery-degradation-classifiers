@@ -32,7 +32,13 @@ st = doc.styles["Normal"]; st.font.name = "Times New Roman"; st.font.size = Pt(1
 st.element.rPr.rFonts.set(qn("w:eastAsia"), "Times New Roman")
 st.paragraph_format.space_after = Pt(4); st.paragraph_format.space_before = Pt(0); st.paragraph_format.line_spacing = 1.0
 
+import re
+REMAP = {1:1,2:2,3:3,4:4,5:5,6:6,7:7,9:8,11:9,12:10,13:11,14:12,16:13,17:14}
+def remap(t):
+    return re.sub(r"\[(\d+(?:,\d+)*)\]", lambda m: "[" + ",".join(str(REMAP[int(n)]) for n in m.group(1).split(",")) + "]", t)
+
 def para(text="", bold=False, italic=False, align=None, size=None, after=None, keep=False):
+    text = remap(text) if not text.startswith('[') or ']' not in text[:4] else text
     p = doc.add_paragraph(); r = p.add_run(text); r.bold, r.italic = bold, italic
     if size: r.font.size = Pt(size)
     if align == "c": p.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -65,14 +71,14 @@ def table(rows, header, widths, cap, bold_row=None):
     doc.add_paragraph().paragraph_format.space_after = Pt(2)
 
 # ------------------------------------------------------------------ title
-para("Telling Healthy, Aged and End-of-Life Lithium-Ion Cells Apart from the First 100 mAh of a Discharge: A Comparison of Eight Classifiers", bold=True, size=15, align="c", after=4)
+para("Telling Healthy, Aged and End-of-Life Lithium-Ion Cells Apart from the First 100 mAh of a Discharge: A Comparison of Four Classifiers", bold=True, size=15, align="c", after=4)
 para("[Student names, student numbers] – COEN 480 Machine Learning, Fall 2026", align="c", size=10, after=8)
 
 h("Abstract")
 body(f"Battery management systems need a cheap way to judge how worn a cell is without running a full discharge. We ask whether the first 100 mAh of a 1C discharge is enough "
      f"to place a cell it has never seen into one of three retained-capacity classes: healthy (at least 90%), aged (80–90%) or end-of-life (below 80%). "
      f"We built {len(df)} observations from the eight cells of the Oxford Battery Degradation Dataset 1 ({cnt[0]}, {cnt[1]} and {cnt[2]} per class), kept each cell entirely in training or testing, "
-     f"and compared four classifiers from class with four from the literature (random forest, XGBoost, Gaussian-process classification and Frank–Hall ordinal logistic regression). "
+     f"and compared two classifiers from class (logistic regression, decision tree) with two from the literature (random forest, Gaussian-process classification). "
      f"On three unseen test cells, macro-F1 ranged from {f2(main.loc['Logistic regression','macro_f1'])} to {f2(main.loc['Decision tree','macro_f1'])}, against {f2(main.loc['Majority class (baseline)','macro_f1'])} for the majority-class baseline. "
      f"Leave-one-cell-out validation over all eight cells gave pooled macro-F1 of {f2(lo.pooled_macro_f1.min())}–{f2(lo.pooled_macro_f1.max())}, with no model clearly ahead. "
      f"We recommend the {R.lower()} ({f2(lo.loc[R,'pooled_macro_f1'])} pooled, {f2(main.loc[R,'macro_f1'])} on the test cells) because it varied least from cell to cell. "
@@ -95,7 +101,7 @@ h("2. Methodology and dataset description")
 h2("2.1 Dataset")
 body("The Oxford Battery Degradation Dataset 1 holds ageing data from eight Kokam SLPB533459H4 pouch cells (740 mAh nominal), cycled at 40 °C in a thermal chamber with a constant-current–constant-voltage charge and a discharge "
      "based on the urban Artemis drive cycle [1,2]. Every 100 drive cycles, and every so often at longer gaps, the cells were put through characterisation tests: a 1C charge and discharge (740 mA) and a pseudo-OCV "
-     "charge and discharge (40 mA), each recorded as time, voltage, charge and temperature [1]. We used all eight cells and every 1C discharge record, 519 in total (Table 1). Cells 4, 5 and 6 were stopped at about 5,000 cycles and the others ran to 7,700–8,200.")
+     "charge and discharge (40 mA), each recorded as time, voltage, charge and temperature [1]. Birkl et al. describe the degradation of these cells in detail [12]. We used all eight cells and every 1C discharge record, 519 in total (Table 1). Cells 4, 5 and 6 were stopped at about 5,000 cycles and the others ran to 7,700–8,200.")
 body("Two properties of the file affect the analysis. First, the time field is stored as a MATLAB serial date number in days, not in seconds as the Readme says; we converted it to seconds from the start of each test. "
      f"Second, the discharge precedes the 1C charge in time within each characterisation, so the charge record is not available when the discharge begins and we did not use it. "
      f"The mean current in the input window was {df.I_window_mA.mean():.1f} mA (SD {df.I_window_mA.std():.1f}), confirming the nominal 1C rate. No values were missing and no records were removed. "
@@ -122,12 +128,9 @@ body(f"We kept each cell's records together. From the 56 ways of choosing three 
      "Standardisation sits inside each model's pipeline and is fitted on training data only. Hyper-parameters were chosen by grid search with leave-one-training-cell-out cross-validation, scored by macro-F1, and the test cells were scored once after tuning. "
      "Because three test cells give a noisy estimate, we also ran a nested leave-one-cell-out evaluation over all eight cells, tuning inside each fold, and pooled the predictions.")
 h2("2.4 Classifiers and why we chose them")
-body("Four classifiers are from class: k-nearest neighbours, logistic regression, a decision tree and a support-vector machine with an RBF kernel [15,17]. Four come from the literature:")
-body("Random forest [7]. Our inputs are correlated voltage samples from one smooth curve; bagged trees handle that without scaling and give importance scores. Tree ensembles are among the model families compared for battery health by Roman et al. [4].")
-body("XGBoost [8]. With 318 training rows and weak non-linearities in the voltage–health relation, regularised boosted trees are a strong default for small tabular problems, and boosted trees are among the model families used for battery health estimation [4].")
-body("Gaussian-process classifier [9]. Degradation is smooth and the data are few, which suits a kernel method with probabilistic output; Richardson et al. adopted Gaussian processes for battery health for those reasons [6]. We expect it to do well at class boundaries.")
-body("Frank–Hall ordinal logistic regression [10]. The classes are ordered, and the only costly mistakes are the ones that skip a class. Frank and Hall's decomposition trains two binary models, P(y > healthy) and P(y > aged), and respects that order. "
-     "We expect it to match logistic regression on accuracy but make fewer class-skipping errors.")
+body("Our group has two members, so the brief calls for four classifiers: two from class and two that were not covered in class. The class pair is logistic regression, a linear baseline, and a decision tree, a non-linear model that reads off thresholds [17]. We implemented all four models with scikit-learn [14]. The two literature models are:")
+body("Random forest [7]. Our inputs are correlated voltage samples from one smooth curve; bagged trees handle that without scaling and give importance scores. Tree ensembles are among the model families compared for battery health by Roman et al. [4]. Pairing it with the single decision tree tests whether averaging many trees helps on 318 training rows.")
+body("Gaussian-process classifier [9]. Degradation is smooth and the data are few, which suits a kernel method with probabilistic output; Richardson et al. adopted Gaussian processes for battery health for those reasons [6]. We expect it to do well at class boundaries, and the pair of a linear and a kernel model shows whether the voltage–health relation needs curvature.")
 body("Given what Severson et al. found for early-cycle voltage features [3], we expect all models to beat the baseline by a wide margin and expect the differences between them to be small relative to the cell-to-cell variation.")
 h2("2.5 Metrics")
 body("Macro-F1 is the main metric. We also report accuracy, balanced accuracy, ordinal mean absolute error (the average distance between true and predicted class index) and the number of errors that skip a class. "
@@ -136,22 +139,23 @@ body("Macro-F1 is the main metric. We also report accuracy, balanced accuracy, o
 # ------------------------------------------------------------------ 3 results
 h("3. Results")
 rows = []
-order = ["Majority class (baseline)", "k-NN", "Logistic regression", "Decision tree", "SVM (RBF)", "Random forest", "XGBoost", "Gaussian process", "Ordinal (Frank-Hall)"]
+order = ["Majority class (baseline)", "Logistic regression", "Decision tree", "Random forest", "Gaussian process"]
 for m in order:
     r = main.loc[m]; grp = {"baseline": "baseline", "class": "class", "lit": "literature"}[r.group]
     l = lo.loc[m] if m in lo.index else None
     rows.append([m, grp, f2(r.macro_f1), f2(r.accuracy), f2(r.balanced_acc), f2(r.ordinal_MAE), int(r.skip_errors),
                  f2(l.pooled_macro_f1) if l is not None else "–", f2(l.min_cell_acc) if l is not None else "–"])
 table(rows, ["Classifier", "Source", "Test macro-F1", "Test acc.", "Test bal. acc.", "Test ord. MAE", "Skip errors", "LOCO macro-F1", "Worst cell acc."],
-      [1.55, 0.75, 0.6, 0.5, 0.6, 0.55, 0.5, 0.6, 0.6], "Table 2. Results for every classifier. Test columns: three unseen cells (201 observations). LOCO columns: nested leave-one-cell-out over all eight cells (519 observations); worst cell acc. is the lowest accuracy on any one held-out cell.", bold_row=5)
+      [1.55, 0.75, 0.6, 0.5, 0.6, 0.55, 0.5, 0.6, 0.6], "Table 2. Results for every classifier. Test columns: three unseen cells (201 observations). LOCO columns: nested leave-one-cell-out over all eight cells (519 observations); worst cell acc. is the lowest accuracy on any one held-out cell.", bold_row=3)
 fig("fig3_model_comparison.png", 4.9, "Fig. 3. Macro-F1 of every classifier on the fixed test split and in leave-one-cell-out validation. The dotted line is the majority-class baseline.")
+cvs = main.cv_macro_f1.drop(["Majority class (baseline)", "Gaussian process"])
 body(f"Every classifier far exceeds the baseline ({f2(main.loc['Majority class (baseline)','macro_f1'])} macro-F1, {f2(main.loc['Majority class (baseline)','accuracy'])} accuracy). On the three test cells the decision tree ({f2(main.loc['Decision tree','macro_f1'])}) and "
-     f"Gaussian process ({f2(main.loc['Gaussian process','macro_f1'])}) scored highest and logistic regression lowest ({f2(main.loc['Logistic regression','macro_f1'])}). That ranking does not hold up. In leave-one-cell-out validation all eight models fall between "
-     f"{f2(lo.pooled_macro_f1.min())} and {f2(lo.pooled_macro_f1.max())}, the decision tree's lead and logistic regression's deficit both disappear, and the two top positions go to {best_name} ({f2(best_f1)}) and the random forest ({f2(lo.loc[R,'pooled_macro_f1'])}). "
-     f"A gap of 0.02 in pooled F1 is about ten observations out of 519, and the tuning scores on training cells ({f2(main.cv_macro_f1.drop('Majority class (baseline)').min())}–{f2(main.cv_macro_f1.drop('Majority class (baseline)').max())} for seven of eight models) do not separate the classifiers either. "
+     f"Gaussian process ({f2(main.loc['Gaussian process','macro_f1'])}) scored highest and logistic regression lowest ({f2(main.loc['Logistic regression','macro_f1'])}). That ranking does not hold up. In leave-one-cell-out validation all four models fall between "
+     f"{f2(lo.pooled_macro_f1.min())} and {f2(lo.pooled_macro_f1.max())}, the decision tree's lead and logistic regression's deficit both disappear, and the random forest ({f2(lo.loc[R,'pooled_macro_f1'])}) and Gaussian process ({f2(lo.loc['Gaussian process','pooled_macro_f1'])}) come out on top. "
+     f"A gap of 0.02 in pooled F1 is about ten observations out of 519, and the tuning scores on training cells ({f2(cvs.min())}\u2013{f2(cvs.max())} for the other three models) do not separate the classifiers either. "
      "We read the comparison as a tie within what eight cells can resolve. The literature models were slightly ahead of the class models on average in leave-one-cell-out "
-     f"({f3(lo[lo.group=='lit'].pooled_macro_f1.mean())} against {f3(lo[lo.group=='class'].pooled_macro_f1.mean())}), but the Frank–Hall model, which we expected to reduce class-skipping errors, did not stand out: only the SVM made any such errors ({int(lo.pooled_skip_errors.max())} of 519 pooled), "
-     "so every model's mistakes were almost entirely to a neighbouring class.")
+     f"({f3(lo[lo.group=='lit'].pooled_macro_f1.mean())} against {f3(lo[lo.group=='class'].pooled_macro_f1.mean())}), and the random forest beat the single decision tree it is built from ({f2(lo.loc[R,'pooled_macro_f1'])} against {f2(lo.loc['Decision tree','pooled_macro_f1'])}), "
+     f"but not by much. No model skipped a class in the pooled predictions ({int(lo.pooled_skip_errors.max())} errors of that kind in 519), so every model's mistakes were to a neighbouring class.")
 h2("3.1 Which measurements helped")
 body(f"Voltage did the work (Fig. 4, left). With a random forest in leave-one-cell-out, the 8 voltage samples alone gave macro-F1 {f2(ab_get('Voltage curve only', 'Random forest'))}, close to {f2(ab_get('All features', 'Random forest'))} with all 12 inputs. Temperature alone gave {f2(ab_get('Temperature only', 'Random forest'))}, "
      f"and the permutation test on the test cells gave it close to zero importance (mean temperature {pi[pi.feature=='T_mean'].importance.iloc[0]:+.3f}). The cells sat in a 40 °C chamber, so temperature rise in a short window had little room to vary with age. "
@@ -169,9 +173,9 @@ body(f"Variation between cells is as large as variation between models. With the
 
 # ------------------------------------------------------------------ 4 conclusions
 h("4. Conclusions")
-body(f"The first 100 mAh of a 1C discharge is enough to place an unseen cell in the right health class about nine times in ten: pooled leave-one-cell-out macro-F1 was {f2(lo.pooled_macro_f1.min())}–{f2(lo.pooled_macro_f1.max())} for all eight classifiers, against {f2(ab_get('Cycle number only (reference)', 'Random forest'))} for a cycle-count-only reference and {f2(main.loc['Majority class (baseline)','macro_f1'])} for guessing the majority class. "
+body(f"The first 100 mAh of a 1C discharge is enough to place an unseen cell in the right health class about nine times in ten: pooled leave-one-cell-out macro-F1 was {f2(lo.pooled_macro_f1.min())}–{f2(lo.pooled_macro_f1.max())} for all four classifiers, against {f2(ab_get('Cycle number only (reference)', 'Random forest'))} for a cycle-count-only reference and {f2(main.loc['Majority class (baseline)','macro_f1'])} for guessing the majority class. "
      f"We recommend the {R.lower()}: it scored {f2(lo.loc[R,'pooled_macro_f1'])} pooled and {f2(main.loc[R,'macro_f1'])} macro-F1 ({f2(main.loc[R,'accuracy'])} accuracy) on the unseen test cells, had the smallest spread between cells (SD {f2(lo.loc[R,'sd_cell_acc'])} in accuracy) and the best worst-cell accuracy ({f2(lo.loc[R,'min_cell_acc'])}), and made no class-skipping errors. "
-     f"This choice rests on a small margin. XGBoost matched it, and a comparison among eight cells cannot support a firmer ranking. We picked the model after seeing the leave-one-cell-out results, so the {f2(main.loc[R,'macro_f1'])} test figure is the cleaner estimate.")
+     f"This choice rests on a small margin. The Gaussian process was within {f2(lo.loc[R,'pooled_macro_f1']-lo.loc['Gaussian process','pooled_macro_f1'])} of it, and a comparison among eight cells cannot support a firmer ranking. We picked the model after seeing the leave-one-cell-out results, so the {f2(main.loc[R,'macro_f1'])} test figure is the cleaner estimate.")
 body("The finding has limits. All cells are one pouch-cell type, tested at 40 °C on one drive cycle, and the discharge started from a full charge in a laboratory; results may not carry over to other chemistries, temperatures or partial charge states. "
      "The classes are relative to each cell's own first capacity, and the boundaries are conventions, so the model is least reliable exactly where a decision is made. "
      f"Given the end-of-life recall above, the classifier is better used to flag cells for a full capacity test than to retire them. Future work should test on cells from other datasets and add a probability threshold that favours end-of-life recall.")
@@ -186,17 +190,14 @@ refs = [
  "M.-F. Ng, J. Zhao, Q. Yan, G. J. Conduit and Z. W. Seh, “Predicting the state of charge and health of batteries using data-driven machine learning,” Nature Machine Intelligence, vol. 2, pp. 161–170, 2020.",
  "R. R. Richardson, M. A. Osborne and D. A. Howey, “Gaussian process regression for forecasting battery state of health,” Journal of Power Sources, vol. 357, pp. 209–219, 2017.",
  "L. Breiman, “Random forests,” Machine Learning, vol. 45, pp. 5–32, 2001.",
- "T. Chen and C. Guestrin, “XGBoost: a scalable tree boosting system,” in Proc. 22nd ACM SIGKDD Int. Conf. Knowledge Discovery and Data Mining, 2016, pp. 785–794.",
  "C. E. Rasmussen and C. K. I. Williams, Gaussian Processes for Machine Learning. Cambridge, MA: MIT Press, 2006.",
- "E. Frank and M. Hall, “A simple approach to ordinal classification,” in Machine Learning: ECML 2001, LNCS vol. 2167, 2001, pp. 145–156.",
  "X. Hu, L. Xu, X. Lin and M. Pecht, “Battery lifetime prognostics,” Joule, vol. 4, no. 2, pp. 310–346, 2020.",
  "C. R. Birkl, M. R. Roberts, E. McTurk, P. G. Bruce and D. A. Howey, “Degradation diagnostics for lithium ion cells,” Journal of Power Sources, vol. 341, pp. 373–386, 2017.",
  "D. R. Roberts et al., “Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure,” Ecography, vol. 40, pp. 913–929, 2017.",
  "F. Pedregosa et al., “Scikit-learn: machine learning in Python,” Journal of Machine Learning Research, vol. 12, pp. 2825–2830, 2011.",
- "C. Cortes and V. Vapnik, “Support-vector networks,” Machine Learning, vol. 20, pp. 273–297, 1995.",
  "United Nations, “Transforming our world: the 2030 Agenda for Sustainable Development,” General Assembly resolution A/RES/70/1, 2015.",
  "T. Hastie, R. Tibshirani and J. Friedman, The Elements of Statistical Learning, 2nd ed. New York: Springer, 2009.",
 ]
-for i, r in enumerate(refs, 1):
+for i, r in enumerate(refs, 1):  # refs already filtered; numbers follow REMAP
     p = para(f"[{i}] {r}", size=10, after=1); p.paragraph_format.left_indent = Inches(0.3); p.paragraph_format.first_line_indent = Inches(-0.3)
 doc.save(OUT / "COEN480_paper.docx"); print("saved", OUT / "COEN480_paper.docx")

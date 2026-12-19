@@ -12,6 +12,7 @@ for d in (DATA_DIR, RES_DIR, FIG_DIR):
     d.mkdir(parents=True, exist_ok=True)
 
 SEED = 42                       # global random seed (splits, models, bootstraps)
+GROUP_SIZE = 2                  # students in the group: the brief requires 2 x GROUP_SIZE classifiers (half from class, half from the literature)
 N_TEST_CELLS = 3                # cells held out for the final test
 WINDOW_MAH = 100.0              # early-discharge window (mAh) used for inputs (~13.5 % of 740 mAh)
 Q_GRID = [5, 10, 20, 40, 60, 80, 100]   # charge points (mAh) at which voltage is sampled
