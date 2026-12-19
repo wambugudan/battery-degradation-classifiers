@@ -1,0 +1,9 @@
+classifier,family,cv_MCC,params,MCC,recall_EoL,precision_EoL,bal_acc,ROC_AUC,missed_EoL,false_alarms
+Naive Bayes,course,0.6183746645913821,"{""gaussiannb__var_smoothing"": 1e-09}",0.7935784479523271,1.0,0.7297297297297297,0.9315068493150684,0.9918822932521563,0,10
+k-NN,course,0.5811810382934233,"{""kneighborsclassifier__n_neighbors"": 11, ""kneighborsclassifier__weights"": ""uniform""}",0.9289853059279986,1.0,0.9,0.9794520547945205,0.9817351598173516,0,3
+Decision tree,course,0.6196876846771291,"{""max_depth"": 3, ""min_samples_leaf"": 5}",0.8108848540793832,1.0,0.75,0.9383561643835616,0.9799594114662608,0,9
+MLP,course,0.6573270009092409,"{""mlpclassifier__alpha"": 0.1, ""mlpclassifier__hidden_layer_sizes"": [32, 16]}",0.7935784479523271,1.0,0.7297297297297297,0.9315068493150684,0.9979705733130391,0,10
+Elastic-net logistic,paper,0.6817091028394837,"{""logisticregression__C"": 5, ""logisticregression__l1_ratio"": 0.8}",0.7448452997421311,1.0,0.675,0.910958904109589,0.9979705733130391,0,13
+Extra-Trees,paper,0.625963975483871,"{""max_features"": ""sqrt"", ""min_samples_leaf"": 2}",0.7935784479523271,1.0,0.7297297297297297,0.9315068493150684,0.9873160832064941,0,10
+LightGBM,paper,0.6253367785304143,"{""learning_rate"": 0.03, ""min_child_samples"": 25, ""num_leaves"": 16}",0.8665644797182378,1.0,0.8181818181818182,0.9589041095890412,0.9832572298325724,0,6
+Balanced random forest,paper,0.6287013396258697,"{""max_features"": ""sqrt"", ""min_samples_leaf"": 1}",0.7768273338142285,1.0,0.7105263157894737,0.9246575342465753,0.9878234398782344,0,11

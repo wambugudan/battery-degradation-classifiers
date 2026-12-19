@@ -1,0 +1,20 @@
+{
+  "seed": 2026,
+  "test_cells": [
+    4,
+    8
+  ],
+  "train_cells": [
+    1,
+    2,
+    3,
+    5,
+    6,
+    7
+  ],
+  "eligible_pairs": 21,
+  "train_rows": 300,
+  "test_rows": 100,
+  "train_pos": 70,
+  "test_pos": 27
+}

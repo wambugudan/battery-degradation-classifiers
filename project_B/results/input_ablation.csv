@@ -1,0 +1,7 @@
+inputs,classifier,MCC_mean,MCC_sd
+State only (this test),Elastic-net logistic,0.7702383706647519,0.09342773578687148
+State only (this test),Extra-Trees,0.7506107957606287,0.09319004979213875
+Trend only (change since last test),Elastic-net logistic,0.1765230443624118,0.03991743847995673
+Trend only (change since last test),Extra-Trees,0.4985882378097338,0.059123245345736236
+State + trend,Elastic-net logistic,0.795530079630116,0.08816739714541277
+State + trend,Extra-Trees,0.766350684708098,0.08014887930246617

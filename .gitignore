@@ -1,0 +1,13 @@
+# local environment and caches
+.venv/
+__pycache__/
+*.pyc
+# data (254 MB, over GitHub's limit; download from the source in README.md)
+*.mat
+# course material not ours to publish
+COEN_480_*.pdf
+Readme.txt
+# scratch and generated check files
+*.tmp
+paper/check.pdf
+project/paper/check.pdf

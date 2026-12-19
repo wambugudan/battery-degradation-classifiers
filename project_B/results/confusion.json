@@ -1,0 +1,1 @@
+{"Naive Bayes": [[63, 10], [0, 27]], "k-NN": [[70, 3], [0, 27]], "Decision tree": [[64, 9], [0, 27]], "MLP": [[63, 10], [0, 27]], "Elastic-net logistic": [[60, 13], [0, 27]], "Extra-Trees": [[63, 10], [0, 27]], "LightGBM": [[67, 6], [0, 27]], "Balanced random forest": [[62, 11], [0, 27]]}
